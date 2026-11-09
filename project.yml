@@ -39,6 +39,18 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
+        # Server that revokes Sign in with Apple when an account is deleted (App Review
+        # 5.1.1(v)); see server/apple-revoke-worker. Empty = skip the revoke step.
+        AccountRevokeURL: ""
+    entitlements:
+      path: HumanAtlas/HumanAtlas.entitlements
+      properties:
+        com.apple.developer.applesignin:
+          - Default
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.louisyoong.humanatlas
+        com.apple.developer.icloud-services:
+          - CloudKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.louisyoong.humanatlas
