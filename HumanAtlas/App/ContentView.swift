@@ -22,7 +22,9 @@ struct ContentView: View {
                     .tag(AppTab.human)
 
                 AnimalAtlasView(viewModel: animalViewModel)
-                    .tabItem { Label("Animal", systemImage: "pawprint") }
+                    // SF Symbols has no whale, so this is a template vector in the asset
+                    // catalog; the tab bar tints it like the system icons.
+                    .tabItem { Label("Animal", image: "WhaleTab") }
                     .tag(AppTab.animal)
 
                 ProfileView()
