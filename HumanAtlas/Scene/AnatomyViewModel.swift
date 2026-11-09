@@ -73,6 +73,12 @@ final class AnatomyViewModel: AtlasViewModel {
         let offset: SIMD3<Float>
     }
     private var explosionOffsets: [ExplosionOffset] = []
+    /// What each part's material currently shows, so category switches and selection
+    /// only touch the materials that actually change. Writing all 2,234 inside an
+    /// animated transaction made SceneKit start thousands of color animations per tap.
+    private var appliedColorHex: [String: String] = [:]
+    private var highlightedPartId: String?
+    private var colorCache: [String: UIColor] = [:]
     private var isDraggingExplosion = false
 
     var toggleAllLabel: String { visibleSystemIds.isEmpty ? "Show all" : "Hide all" }
@@ -90,6 +96,8 @@ final class AnatomyViewModel: AtlasViewModel {
         loadingProgress = 0
         for node in nodesById.values { node.removeFromParentNode() }
         nodesById = [:]
+        appliedColorHex = [:]
+        highlightedPartId = nil
         do {
             let (atlas, catalog) = try AtlasLoader.loadCatalog()
             self.atlas = atlas
@@ -109,6 +117,7 @@ final class AnatomyViewModel: AtlasViewModel {
                 let sysId = systemOverrides[meshData.part.id] ?? meshData.part.system
                 let colorHex = BodySystems.find(sysId, in: BodySystems.all)?.colorHex ?? "#b8bdaf"
                 let node = GeometryBuilder.makeNode(from: meshData, colorHex: colorHex)
+                appliedColorHex[meshData.part.id] = colorHex
                 nodesById[meshData.part.id] = node
                 rootAnatomyNode.addChildNode(node)
                 loadedPartsCount += 1
@@ -217,7 +226,9 @@ final class AnatomyViewModel: AtlasViewModel {
                     colorHex = "#758bb8"
                 }
             }
-            node.geometry?.firstMaterial?.diffuse.contents = UIColor(hex: colorHex)
+            guard appliedColorHex[part.id] != colorHex else { continue }
+            node.geometry?.firstMaterial?.diffuse.contents = color(colorHex)
+            appliedColorHex[part.id] = colorHex
         }
     }
 
@@ -245,7 +256,7 @@ final class AnatomyViewModel: AtlasViewModel {
             let g = group(for: part)
             let isSelected = part.id == selectedPartId
             let visible = inc && (isolated ? isSelected : (visibleSystemIds.contains(g) || isSelected))
-            node.isHidden = !visible
+            if node.isHidden == visible { node.isHidden = !visible }
             if visible {
                 let idx = systemIndexById[g] ?? 0
                 let angle = Float(idx) / Float(systemCount) * 2 * Float.pi
@@ -257,16 +268,34 @@ final class AnatomyViewModel: AtlasViewModel {
                 )
                 newOffsets.append(ExplosionOffset(node: node, offset: offset))
             }
-            node.geometry?.firstMaterial?.emission.contents = isSelected ? GeometryBuilder.highlightColor : UIColor.black
+        }
+
+        // Only the previously and newly selected parts change their highlight.
+        if highlightedPartId != selectedPartId {
+            if let old = highlightedPartId {
+                nodesById[old]?.geometry?.firstMaterial?.emission.contents = UIColor.black
+            }
+            if let new = selectedPartId {
+                nodesById[new]?.geometry?.firstMaterial?.emission.contents = GeometryBuilder.highlightColor
+            }
+            highlightedPartId = selectedPartId
         }
 
         explosionOffsets = newOffsets
         let explosionF = Float(explosion)
         for item in explosionOffsets {
-            item.node.position = SCNVector3(item.offset * explosionF)
+            let target = item.offset * explosionF
+            if item.node.simdPosition != target { item.node.simdPosition = target }
         }
 
         SCNTransaction.commit()
+    }
+
+    private func color(_ hex: String) -> UIColor {
+        if let cached = colorCache[hex] { return cached }
+        let made = UIColor(hex: hex)
+        colorCache[hex] = made
+        return made
     }
 
     /// Cheap path for live-dragging the explode slider: no visibility/grouping work,
