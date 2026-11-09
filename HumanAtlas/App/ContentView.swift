@@ -1,20 +1,36 @@
 import SwiftUI
 
-enum StudyCategory: Hashable {
-    case human, animal
+enum AppTab: Hashable {
+    case human, animal, profile
 }
 
-/// Root: the study-category picker, then the chosen atlas. Both atlas view models
-/// live here so their loaded geometry survives switching back and forth.
+/// Root: a tab bar with the human atlas, the animal atlas and the profile. On iOS 26+ the
+/// system draws it as a floating Liquid Glass bar (a top bar on iPad), and the 3D scenes
+/// extend underneath it. Both atlas view models live here so their loaded geometry
+/// survives switching tabs.
 struct ContentView: View {
     @StateObject private var humanViewModel = AnatomyViewModel()
     @StateObject private var animalViewModel = AnimalAtlasViewModel()
-    @State private var category: StudyCategory?
+    @State private var selectedTab: AppTab = .human
     @State private var showSplash = true
 
     var body: some View {
         ZStack {
-            content
+            TabView(selection: $selectedTab) {
+                HumanAtlasView(viewModel: humanViewModel)
+                    .tabItem { Label("Human", systemImage: "figure.stand") }
+                    .tag(AppTab.human)
+
+                AnimalAtlasView(viewModel: animalViewModel)
+                    .tabItem { Label("Animal", systemImage: "pawprint") }
+                    .tag(AppTab.animal)
+
+                ProfileView()
+                    .tabItem { Label("Profile", systemImage: "person.crop.circle") }
+                    .tag(AppTab.profile)
+            }
+            .tint(.cyan)
+
             if showSplash {
                 SplashView()
                     .transition(.opacity)
@@ -26,25 +42,9 @@ struct ContentView: View {
             withAnimation(.easeInOut(duration: 0.4)) { showSplash = false }
         }
     }
-
-    private var content: some View {
-        ZStack {
-            switch category {
-            case nil:
-                StudyPickerView { category = $0 }
-                    .transition(.opacity)
-            case .human:
-                HumanAtlasView(viewModel: humanViewModel) { category = nil }
-                    .transition(.move(edge: .trailing))
-            case .animal:
-                AnimalAtlasView(viewModel: animalViewModel) { category = nil }
-                    .transition(.move(edge: .trailing))
-            }
-        }
-        .animation(.easeInOut(duration: 0.25), value: category)
-    }
 }
 
 #Preview {
     ContentView()
+        .environmentObject(AccountStore())
 }

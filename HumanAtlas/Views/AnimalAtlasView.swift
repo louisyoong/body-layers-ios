@@ -2,7 +2,6 @@ import SwiftUI
 
 struct AnimalAtlasView: View {
     @ObservedObject var viewModel: AnimalAtlasViewModel
-    let onBack: () -> Void
     @State private var showLayers = false
     @State private var showSpeciesInfo = false
     @Environment(\.colorScheme) private var colorScheme
@@ -37,7 +36,6 @@ struct AnimalAtlasView: View {
         .sheet(isPresented: $showSpeciesInfo) {
             SpeciesInfoView(species: viewModel.currentSpecies)
         }
-        .edgeSwipeBack(perform: onBack)
         .onAppear {
             viewModel.loadIfNeeded()
         }
@@ -45,7 +43,6 @@ struct AnimalAtlasView: View {
 
     private var topBar: some View {
         HStack(spacing: 14) {
-            AtlasBackButton(action: onBack)
             VStack(alignment: .leading, spacing: 2) {
                 Text("ANIMAL ATLAS")
                     .font(.headline.weight(.bold))

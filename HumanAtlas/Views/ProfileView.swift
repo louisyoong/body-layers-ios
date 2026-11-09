@@ -23,8 +23,8 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
+/// The Profile tab: the optional account, then appearance, about and credits.
+struct ProfileView: View {
     @AppStorage("appearanceMode") private var appearanceModeRaw: String = AppearanceMode.dark.rawValue
 
     private let appStoreID = "6816426498"
@@ -110,13 +110,7 @@ struct SettingsView: View {
                     externalLinkRow("Visit Our Website", url: websiteURL, systemImage: "safari")
                 }
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .navigationTitle("Profile")
         }
     }
 

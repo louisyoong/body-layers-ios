@@ -17,31 +17,35 @@ final class RotationScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let device = XCUIDevice.shared
-
-        let human = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Human'")).firstMatch
-        XCTAssertTrue(human.waitForExistence(timeout: 10))
-        capture(app, page: "picker", device: device)
-
-        // Human atlas: wait for the loading overlay to finish, select a structure so the
-        // detail card is showing (the tallest panel state), then rotate.
         device.orientation = .portrait
-        human.tap()
+
+        // Human tab (the default): wait for the atlas to load, then select a structure so
+        // the detail card is showing (the tallest panel state).
         let loading = app.staticTexts["Preparing your atlas"]
-        let finished = NSPredicate(format: "exists == false")
-        expectation(for: finished, evaluatedWith: loading)
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: loading)
         waitForExpectations(timeout: 180)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         capture(app, page: "human", device: device)
-        goBack(app, device: device)
 
-        // Animal atlas.
-        let animal = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Animal'")).firstMatch
-        XCTAssertTrue(animal.waitForExistence(timeout: 10))
-        animal.tap()
+        // Animal tab.
+        tab("Animal", in: app).tap()
         _ = app.buttons["Species field notes"].waitForExistence(timeout: 30)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture(app, page: "animal", device: device)
-        goBack(app, device: device)
+
+        // Profile tab.
+        tab("Profile", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10))
+        capture(app, page: "profile", device: device)
+    }
+
+    /// Tab bar buttons live in `tabBars` on iPhone; iPad's top tab bar exposes them as
+    /// plain buttons, so fall back to those.
+    @MainActor
+    private func tab(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        let inTabBar = app.tabBars.buttons[name]
+        if inTabBar.waitForExistence(timeout: 5) { return inTabBar }
+        return app.buttons[name].firstMatch
     }
 
     @MainActor
@@ -77,13 +81,5 @@ final class RotationScreenshotTests: XCTestCase {
         while !FileManager.default.fileExists(atPath: done.path), Date() < deadline {
             usleep(200_000)
         }
-    }
-
-    @MainActor
-    private func goBack(_ app: XCUIApplication, device: XCUIDevice) {
-        device.orientation = .portrait
-        let back = app.buttons["Back to study categories"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
     }
 }
