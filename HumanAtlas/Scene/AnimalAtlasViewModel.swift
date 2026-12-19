@@ -7,11 +7,12 @@ import simd
 
 @MainActor
 final class AnimalAtlasViewModel: AtlasViewModel {
-    let species: [WhaleSpecies] = WhaleCatalog.all
-    let systems: [BodySystem] = WhaleCatalog.parts
+    let kind: AnimalAtlasKind
+    var species: [AnimalSpecies] { kind.species }
+    var systems: [BodySystem] { kind.parts }
 
     @Published private(set) var currentSpeciesIndex = 0
-    @Published var visibleSystemIds: Set<String> = Set(WhaleCatalog.parts.map(\.id))
+    @Published var visibleSystemIds: Set<String>
     /// Mirrors the web app's "See-through body" toggle: the skin and fins turn into a
     /// faint shell so the organs read through them, and taps pass through to organs.
     @Published private(set) var seeThrough = true
@@ -38,7 +39,12 @@ final class AnimalAtlasViewModel: AtlasViewModel {
     private var explosionOffsets: [ExplosionOffset] = []
     private var isDraggingExplosion = false
 
-    var currentSpecies: WhaleSpecies { species[currentSpeciesIndex] }
+    init(kind: AnimalAtlasKind) {
+        self.kind = kind
+        visibleSystemIds = Set(kind.parts.map(\.id))
+    }
+
+    var currentSpecies: AnimalSpecies { species[currentSpeciesIndex] }
     var toggleAllLabel: String { visibleSystemIds.isEmpty ? "Show all" : "Hide all" }
 
     // MARK: - Species
@@ -62,9 +68,10 @@ final class AnimalAtlasViewModel: AtlasViewModel {
             return
         }
         isBuilding = true
+        let build = kind.build
         Task {
             let meshes = await Task.detached(priority: .userInitiated) {
-                WhaleGeometry.build(slug: slug)
+                build(slug)
             }.value
             meshCache[slug] = meshes
             // The user may have picked another species while this one was generating.
@@ -136,7 +143,7 @@ final class AnimalAtlasViewModel: AtlasViewModel {
     // MARK: - Visibility / transforms
 
     private func isGhosted(_ id: String) -> Bool {
-        seeThrough && WhaleCatalog.exteriorIds.contains(id) && id != selectedPartId
+        seeThrough && kind.isExterior(id) && id != selectedPartId
     }
 
     private func applyMaterialModes() {
@@ -145,14 +152,14 @@ final class AnimalAtlasViewModel: AtlasViewModel {
             let ghost = isGhosted(id)
             // Node opacity rather than `material.transparency`: with baked vertex colors the
             // latter left the shell nearly opaque and tinted every organ skin-blue.
-            node.opacity = ghost ? 0.16 : 1
+            node.opacity = ghost ? CGFloat(kind.exteriorOpacity[id] ?? 1) : 1
             material.writesToDepthBuffer = !ghost
             node.renderingOrder = ghost ? 10 : 0
         }
     }
 
     private func updateVisibilityAndTransforms() {
-        let others = systems.filter { $0.id != "Skin" }
+        let others = systems.filter { $0.id != kind.shellId }
         var newOffsets: [ExplosionOffset] = []
 
         SCNTransaction.begin()
@@ -167,7 +174,7 @@ final class AnimalAtlasViewModel: AtlasViewModel {
 
             // The skin stays put as the reference shell; everything else fans out
             // around the body's long axis so organs separate from each other.
-            if visible, id != "Skin", let idx = others.firstIndex(where: { $0.id == id }) {
+            if visible, id != kind.shellId, let idx = others.firstIndex(where: { $0.id == id }) {
                 let box = node.boundingBox
                 let center = (box.min.simd + box.max.simd) * 0.5
                 let angle = Float(idx) / Float(others.count) * 2 * Float.pi
@@ -196,7 +203,7 @@ final class AnimalAtlasViewModel: AtlasViewModel {
         guard let part = systems.first(where: { $0.id == partId }) else { return }
         selectedPartId = partId
         // Like the web app: picking an organ switches the body back to see-through.
-        if !WhaleCatalog.exteriorIds.contains(partId) { seeThrough = true }
+        if !kind.isExterior(partId) { seeThrough = true }
         selectedDetail = SelectedDetail(
             systemName: currentSpecies.name,
             partName: part.name,
@@ -306,8 +313,8 @@ final class AnimalAtlasViewModel: AtlasViewModel {
         return name
     }
 
-    /// The whale lies along x with its head toward −x, so "front" looks at the head,
-    /// "back" at the flukes, and "side" is the classic field-guide profile.
+    /// Every animal is modelled with its head toward −x, so "front" looks at the head,
+    /// "back" at the tail, and "side" is the classic field-guide profile.
     func cameraDirection(for view: CameraViewDirection) -> SIMD3<Float> {
         switch view {
         case .front: return simd_normalize(SIMD3<Float>(-1, 0.15, 0.3))

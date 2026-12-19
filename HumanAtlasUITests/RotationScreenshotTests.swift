@@ -19,19 +19,28 @@ final class RotationScreenshotTests: XCTestCase {
         let device = XCUIDevice.shared
         device.orientation = .portrait
 
-        // Human tab (the default): wait for the atlas to load, then select a structure so
-        // the detail card is showing (the tallest panel state).
+        // The atlas honeycomb on the All tab (the default).
+        XCTAssertTrue(app.buttons["Human"].waitForExistence(timeout: 10))
+        capture(app, page: "home", device: device)
+
+        // Human atlas: wait for it to load, then select a structure so the detail card
+        // is showing (the tallest panel state).
+        app.buttons["Human"].tap()
         let loading = app.staticTexts["Preparing your atlas"]
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: loading)
         waitForExpectations(timeout: 180)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         capture(app, page: "human", device: device)
 
-        // Animal tab.
-        tab("Animal", in: app).tap()
-        _ = app.buttons["Species field notes"].waitForExistence(timeout: 30)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        capture(app, page: "animal", device: device)
+        // Whale and bird atlases, opened from the honeycomb.
+        for (bubble, page) in [("Whales", "whale"), ("Birds", "bird")] {
+            app.buttons["All atlases"].firstMatch.tap()
+            XCTAssertTrue(app.buttons[bubble].waitForExistence(timeout: 10))
+            app.buttons[bubble].tap()
+            _ = app.buttons["Species field notes"].waitForExistence(timeout: 30)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            capture(app, page: page, device: device)
+        }
 
         // Profile tab.
         tab("Profile", in: app).tap()

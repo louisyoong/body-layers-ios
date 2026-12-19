@@ -56,7 +56,7 @@ struct AnimalLayersSheetView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Whale anatomy")
+                        Text(viewModel.kind.anatomyHeader)
                         Spacer()
                         Button {
                             viewModel.toggleAll()

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AnimalAtlasView: View {
     @ObservedObject var viewModel: AnimalAtlasViewModel
+    /// Returns to the atlas honeycomb.
+    var onClose: (() -> Void)?
     @State private var showLayers = false
     @State private var showSpeciesInfo = false
     @Environment(\.colorScheme) private var colorScheme
@@ -14,8 +16,10 @@ struct AnimalAtlasView: View {
                 AnatomySceneView(viewModel: viewModel, framingInsets: framingInsets)
             } header: {
                 topBar
-                speciesStrip
-                    .padding(.top, 8)
+                if viewModel.species.count > 1 {
+                    speciesStrip
+                        .padding(.top, 8)
+                }
 
                 if viewModel.isBuilding {
                     ProgressView()
@@ -43,10 +47,13 @@ struct AnimalAtlasView: View {
 
     private var topBar: some View {
         HStack(spacing: 14) {
+            if let onClose {
+                AllAtlasesButton(action: onClose)
+            }
             VStack(alignment: .leading, spacing: 2) {
-                Text("ANIMAL ATLAS")
+                Text(viewModel.kind.title)
                     .font(.headline.weight(.bold))
-                Text("WHALES · \(viewModel.currentSpecies.latin.uppercased())")
+                Text("\(viewModel.kind.group) · \(viewModel.currentSpecies.latin.uppercased())")
                     .font(.caption2)
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
@@ -95,7 +102,7 @@ struct AnimalAtlasView: View {
                                     .foregroundStyle(.secondary)
                                 Text(species.name)
                                     .font(.subheadline.weight(.semibold))
-                                Text(species.type.uppercased())
+                                Text(species.type)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }

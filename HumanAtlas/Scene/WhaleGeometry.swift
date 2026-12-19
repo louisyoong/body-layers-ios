@@ -296,25 +296,25 @@ enum WhaleGeometry {
 
     // MARK: - Helpers
 
-    fileprivate static func catmull(_ a: V3, _ b: V3, _ c: V3, _ d: V3, _ t: Double) -> V3 {
+    static func catmull(_ a: V3, _ b: V3, _ c: V3, _ d: V3, _ t: Double) -> V3 {
         let t2 = t * t, t3 = t2 * t
         return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3)
     }
 
-    fileprivate static func rgb(_ hex: String) -> V3 {
+    static func rgb(_ hex: String) -> V3 {
         let s = hex.replacingOccurrences(of: "#", with: "")
         let n = UInt32(s, radix: 16) ?? 0
         return V3(Double((n >> 16) & 0xff), Double((n >> 8) & 0xff), Double(n & 0xff)) / 255
     }
 }
 
-fileprivate typealias V3 = SIMD3<Double>
+typealias V3 = SIMD3<Double>
 
 /// Collects primitive pieces per part name and merges each part into one mesh.
 /// Every triangle is rewound to face away from its piece's local "inside" reference
 /// (a sphere center, a tube's spine, the body's axis), so lighting stays correct
 /// regardless of the winding the original JavaScript happened to use.
-fileprivate final class MeshCollector {
+final class MeshCollector {
     private struct Accumulator {
         var positions: [Float] = []
         var normals: [Float] = []

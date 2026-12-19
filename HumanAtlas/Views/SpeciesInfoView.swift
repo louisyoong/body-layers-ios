@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// Species field notes, ported from the Whale Atlas web app's species guide.
+/// Species field notes, ported from the Whale Atlas web app's species guide and
+/// shared by every animal atlas.
 struct SpeciesInfoView: View {
-    let species: WhaleSpecies
+    let species: AnimalSpecies
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -13,7 +14,7 @@ struct SpeciesInfoView: View {
                     illustration
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(species.classification)
+                        Text(notes.classification)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.cyan)
                         Text(species.name)
@@ -24,23 +25,21 @@ struct SpeciesInfoView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(species.headline)
+                        Text(notes.headline)
                             .font(.title3.weight(.semibold))
-                        Text(species.description)
+                        Text(notes.description)
                             .foregroundStyle(.secondary)
                     }
 
                     HStack(alignment: .top, spacing: 8) {
-                        stat("MAX LENGTH", species.length)
-                        stat("DIET", species.diet)
-                        stat("RANGE", species.habitat)
+                        ForEach(notes.stats, id: \.self) { stat($0.label, $0.value) }
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("A CLOSER LOOK")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.cyan)
-                        Text(species.fact)
+                        Text(notes.fact)
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -50,17 +49,16 @@ struct SpeciesInfoView: View {
                         Text("THE LIFE OF A \(species.name.uppercased())")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        guideCard("01", "Where they live", species.whereTheyLive, places: species.places)
-                        guideCard("02", "Movement & behaviour", species.movement)
-                        guideCard("03", "History", species.history)
-                        guideCard("04", "Conservation", species.protection)
+                        ForEach(Array(notes.sections.enumerated()), id: \.element) { index, section in
+                            guideCard(String(format: "%02d", index + 1), section.title, section.body, places: section.places)
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Link(destination: species.noaaURL) {
-                            Label("NOAA Fisheries species profile", systemImage: "arrow.up.right.square")
+                        Link(destination: notes.sourceURL) {
+                            Label(notes.sourceLabel, systemImage: "arrow.up.right.square")
                         }
-                        Text("Illustration & species references: NOAA Fisheries. 3D whale is a simplified educational model.")
+                        Text(notes.credit)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -77,18 +75,19 @@ struct SpeciesInfoView: View {
         }
     }
 
+    private var notes: FieldNotes { species.notes }
+
     @ViewBuilder
     private var illustration: some View {
-        if let image = UIImage(named: species.imageFile) {
+        if let file = notes.imageFile, let image = UIImage(named: file) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
-                // The source gray whale illustration faces the other way.
-                .scaleEffect(x: species.slug == "gray-whale" ? -1 : 1, y: 1)
+                .scaleEffect(x: notes.mirrorImage ? -1 : 1, y: 1)
                 .padding(8)
                 .frame(maxWidth: .infinity)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .accessibilityLabel("NOAA Fisheries side-view illustration of a \(species.name.lowercased())")
+                .accessibilityLabel("Side-view illustration of a \(species.name.lowercased())")
         }
     }
 

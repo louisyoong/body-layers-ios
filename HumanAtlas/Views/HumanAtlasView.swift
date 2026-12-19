@@ -2,6 +2,8 @@ import SwiftUI
 
 struct HumanAtlasView: View {
     @ObservedObject var viewModel: AnatomyViewModel
+    /// Returns to the atlas honeycomb.
+    var onClose: (() -> Void)?
     @State private var showLayers = false
     @Environment(\.colorScheme) private var colorScheme
 
@@ -25,6 +27,15 @@ struct HumanAtlasView: View {
 
             if !viewModel.isLoaded {
                 LoadingOverlayView(viewModel: viewModel)
+                    // Loading carries on in the background, so let people leave meanwhile.
+                    .overlay(alignment: .topLeading) {
+                        if let onClose {
+                            AllAtlasesButton(action: onClose)
+                                .foregroundStyle(theme.primaryText)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 8)
+                        }
+                    }
             }
         }
         .sheet(isPresented: $showLayers) {
@@ -38,7 +49,10 @@ struct HumanAtlasView: View {
     }
 
     private var topBar: some View {
-        HStack {
+        HStack(spacing: 14) {
+            if let onClose {
+                AllAtlasesButton(action: onClose)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text("HUMAN ATLAS")
                     .font(.headline.weight(.bold))
