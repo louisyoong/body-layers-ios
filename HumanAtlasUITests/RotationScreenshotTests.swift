@@ -32,9 +32,9 @@ final class RotationScreenshotTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         capture(app, page: "human", device: device)
 
-        // Whale and bird atlases, opened from the honeycomb.
-        for (bubble, page) in [("Whales", "whale"), ("Birds", "bird")] {
-            app.buttons["All atlases"].firstMatch.tap()
+        // Animal atlases, opened from the honeycomb.
+        for (bubble, page) in [("Whales", "whale"), ("Birds", "bird"), ("Dogs", "dog"), ("Cats", "cat"), ("Horses", "horse")] {
+            app.buttons["Back to Discover"].firstMatch.tap()
             XCTAssertTrue(app.buttons[bubble].waitForExistence(timeout: 10))
             app.buttons[bubble].tap()
             _ = app.buttons["Species field notes"].waitForExistence(timeout: 30)
@@ -42,7 +42,8 @@ final class RotationScreenshotTests: XCTestCase {
             capture(app, page: page, device: device)
         }
 
-        // Profile tab.
+        // Profile tab. The tab bar is hidden inside an atlas, so go back first.
+        app.buttons["Back to Discover"].firstMatch.tap()
         tab("Profile", in: app).tap()
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10))
         capture(app, page: "profile", device: device)
@@ -76,6 +77,8 @@ final class RotationScreenshotTests: XCTestCase {
             requestHostScreenshot(label)
         }
         device.orientation = .portrait
+        // Let the rotation finish so the next tap lands where the test expects.
+        sleep(2)
     }
 
     /// `XCUIScreen` can't reliably capture iPhone Duo's outer display, so when

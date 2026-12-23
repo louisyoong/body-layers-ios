@@ -84,6 +84,42 @@ struct AnimalAtlasKind: Identifiable {
         shellId: "Plumage",
         build: { BirdGeometry.build(slug: $0) }
     )
+
+    static let dogs = AnimalAtlasKind(
+        id: "dogs",
+        title: "DOG ATLAS",
+        group: "DOGS",
+        anatomyHeader: "Dog anatomy",
+        species: [DogCatCatalog.dog],
+        parts: DogCatCatalog.parts(cat: false),
+        exteriorOpacity: DogCatCatalog.exteriorOpacity,
+        shellId: "Coat",
+        build: { DogCatGeometry.build(slug: $0) }
+    )
+
+    static let cats = AnimalAtlasKind(
+        id: "cats",
+        title: "CAT ATLAS",
+        group: "CATS",
+        anatomyHeader: "Cat anatomy",
+        species: [DogCatCatalog.cat],
+        parts: DogCatCatalog.parts(cat: true),
+        exteriorOpacity: DogCatCatalog.exteriorOpacity,
+        shellId: "Coat",
+        build: { DogCatGeometry.build(slug: $0) }
+    )
+
+    static let horses = AnimalAtlasKind(
+        id: "horses",
+        title: "HORSE ATLAS",
+        group: "HORSES",
+        anatomyHeader: "Horse anatomy",
+        species: [HorseCatalog.horse],
+        parts: HorseCatalog.parts,
+        exteriorOpacity: HorseCatalog.exteriorOpacity,
+        shellId: "Coat",
+        build: { HorseGeometry.build(slug: $0) }
+    )
 }
 
 extension WhaleSpecies {
@@ -176,4 +212,162 @@ enum BirdCatalog {
             )
         ),
     ]
+}
+
+/// The domestic dog and cat from the Dog & Cat Atlas web page. Organ copy follows that
+/// page; species facts follow Encyclopaedia Britannica.
+enum DogCatCatalog {
+    /// The coat and ears fade so the organs inside show through; the face stays solid.
+    static let exteriorOpacity: [String: Double] = ["Coat": 0.19, "Ears": 0.12]
+
+    static func parts(cat: Bool) -> [BodySystem] {
+        [
+            BodySystem(id: "Coat", name: "Coat", colorHex: cat ? "#bcb0a2" : "#dc8839", info: cat
+                ? "Fur keeps the body warm and dry. This cat wears a tabby coat: dark stripes over grey, a dark-ringed tail and a white chest and paws."
+                : "Fur keeps the body warm and dry. This dog has a tan coat with a dark saddle on its back and white on its chest, belly and paws."),
+            BodySystem(id: "Ears", name: "Ears", colorHex: cat ? "#78685f" : "#542f22", info: cat
+                ? "More than 30 muscles let a cat swivel each ear on its own to pinpoint a sound. Cats hear much higher pitches than people do."
+                : "Dogs hear much higher pitches than people do. Floppy ears like these are a result of domestication; wolves' ears stand upright."),
+            BodySystem(id: "Face", name: cat ? "Eyes, nose & whiskers" : "Eyes & nose", colorHex: cat ? "#5dbea6" : "#ac6023", info: cat
+                ? "A reflective layer behind the retina helps cats see in dim light, which is why their eyes shine in the dark. Stiff whiskers sense air currents and nearby objects."
+                : "A dog's nose has many times more scent receptors than a person's, and the wet nose helps capture scent. A reflective layer behind the retina helps dogs see in dim light."),
+            BodySystem(id: "Brain", name: "Brain", colorHex: "#fbb29e", info: "Processes sensory information and coordinates movement and behaviour."),
+            BodySystem(id: "Spinal cord", name: "Spinal cord", colorHex: "#ffd6a3", info: "Carries signals between the brain and body and coordinates reflexes."),
+            BodySystem(id: "Trachea", name: "Trachea", colorHex: "#6cdae6", info: "Conducts air from the larynx to the two main bronchi."),
+            BodySystem(id: "Lungs", name: "Lungs", colorHex: "#f1879a", info: "Exchange oxygen and carbon dioxide between air and blood."),
+            BodySystem(id: "Heart", name: "Heart", colorHex: "#e62e46", info: "Pumps blood through the lungs and the rest of the body. The aorta arches back from the heart to carry blood along the spine."),
+            BodySystem(id: "Esophagus", name: "Esophagus", colorHex: "#ffba75", info: "Muscular contractions move swallowed food into the stomach."),
+            BodySystem(id: "Liver", name: "Liver", colorHex: "#aa384b", info: "Processes nutrients and produces bile to help digest fats."),
+            BodySystem(id: "Stomach", name: "Stomach", colorHex: "#f69583", info: "Stores food and mixes it with acid and digestive enzymes."),
+            BodySystem(id: "Spleen", name: "Spleen", colorHex: "#ab659b", info: "Filters blood and supports the immune response."),
+            BodySystem(id: "Kidneys", name: "Kidneys", colorHex: "#bc596a", info: "Filter blood and produce urine, helping regulate fluid balance."),
+            BodySystem(id: "Small intestine", name: "Small intestine", colorHex: "#f8b582", info: "Completes much of digestion and absorbs nutrients."),
+            BodySystem(id: "Large intestine", name: "Large intestine", colorHex: "#c78065", info: "Absorbs water and moves waste toward the rectum."),
+            BodySystem(id: "Urinary bladder", name: "Urinary bladder", colorHex: "#f3d264", info: "Stores urine until it leaves the body through the urethra."),
+        ]
+    }
+
+    static let dog = AnimalSpecies(
+        slug: "domestic-dog",
+        name: "Domestic dog",
+        latin: "Canis lupus familiaris",
+        type: "DOG",
+        notes: FieldNotes(
+            classification: "MAMMAL / CARNIVORA",
+            headline: "The first animal people domesticated.",
+            description: "Dogs descend from wolves that began living alongside people more than 15,000 years ago, before farming began. Selective breeding has since produced hundreds of breeds, from tiny toy dogs to giant mastiffs.",
+            stats: [
+                .init(label: "WEIGHT", value: "1–90+ kg"),
+                .init(label: "DIET", value: "Omnivore"),
+                .init(label: "LIFESPAN", value: "10–13 years"),
+            ],
+            fact: "Dogs sweat only through their paw pads. To cool down, they pant, letting moisture evaporate from the tongue and airways.",
+            sections: [
+                .init(
+                    title: "Where they live",
+                    body: "Dogs live wherever people do. Besides pets, there are free-roaming village dogs and feral dogs on every inhabited continent.",
+                    places: ["Worldwide", "Alongside people"]
+                ),
+                .init(title: "Senses", body: "Smell is a dog's strongest sense; trained dogs can detect tiny traces of explosives, drugs and even some diseases. Dogs also hear higher-pitched sounds than people can."),
+                .init(title: "Working dogs", body: "People bred dogs for herding, guarding, hunting, pulling sleds and finding people. Today they also guide blind people and assist people with other disabilities."),
+                .init(title: "History", body: "Dogs were domesticated from wolves, probably in Eurasia, and travelled with people around the world. They are the only large carnivore people have domesticated."),
+            ],
+            sourceLabel: "Britannica: Dog",
+            sourceURL: URL(string: "https://www.britannica.com/animal/dog")!,
+            credit: "Species facts: Encyclopaedia Britannica. 3D dog is a simplified educational model."
+        )
+    )
+
+    static let cat = AnimalSpecies(
+        slug: "domestic-cat",
+        name: "Domestic cat",
+        latin: "Felis catus",
+        type: "CAT",
+        notes: FieldNotes(
+            classification: "MAMMAL / CARNIVORA",
+            headline: "A small hunter that moved in with farmers.",
+            description: "Cats descend from the African wildcat of the Near East. They were likely drawn to early farming villages by the mice living in stored grain, and people welcomed them as pest control.",
+            stats: [
+                .init(label: "WEIGHT", value: "3–6 kg"),
+                .init(label: "DIET", value: "Carnivore"),
+                .init(label: "LIFESPAN", value: "12–18 years"),
+            ],
+            fact: "When a cat falls, it twists its body in midair to turn its feet toward the ground. This is called the righting reflex.",
+            sections: [
+                .init(
+                    title: "Where they live",
+                    body: "Cats live on every continent except Antarctica, as pets, on farms and as feral colonies.",
+                    places: ["Worldwide", "Alongside people"]
+                ),
+                .init(title: "Built to hunt", body: "Cats are obligate carnivores: they need nutrients found in meat. Retractable claws stay sharp inside their sheaths, and cats stalk and pounce rather than chase."),
+                .init(title: "Senses", body: "Cats see well in dim light and hear high-pitched sounds, such as the squeaks of mice. Their whiskers help them judge gaps and sense movement in the dark."),
+                .init(title: "History", body: "A cat buried with a person on Cyprus about 9,500 years ago is some of the earliest evidence of people living closely with cats. Ancient Egyptians later revered them."),
+            ],
+            sourceLabel: "Britannica: Cat",
+            sourceURL: URL(string: "https://www.britannica.com/animal/cat")!,
+            credit: "Species facts: Encyclopaedia Britannica. 3D cat is a simplified educational model."
+        )
+    )
+}
+
+/// The domestic horse from the Horse Atlas web page. Organ copy follows that page;
+/// species facts follow Encyclopaedia Britannica.
+enum HorseCatalog {
+    /// The coat, mane and ears fade so the organs inside show through; the face and
+    /// hooves stay solid.
+    static let exteriorOpacity: [String: Double] = ["Coat": 0.19, "Mane": 0.12, "Ears": 0.12]
+
+    static let parts: [BodySystem] = [
+        BodySystem(id: "Coat", name: "Coat", colorHex: "#bb5523", info: "This horse is a bay: a reddish-brown body with black lower legs, a white blaze down the face and white socks on two legs. A horse's coat grows thicker in winter and sheds in spring."),
+        BodySystem(id: "Mane", name: "Mane & tail", colorHex: "#2f1e20", info: "Long, coarse hair on the neck and tail. The tail swishes away flies, and the mane and forelock help shed rain and shade the eyes."),
+        BodySystem(id: "Ears", name: "Ears", colorHex: "#401e1d", info: "Each ear can turn on its own to catch sounds from almost any direction. Where a horse points its ears shows what it is paying attention to."),
+        BodySystem(id: "Face", name: "Eyes & nostrils", colorHex: "#663419", info: "Horses have some of the largest eyes of any land mammal. Set on the sides of the head, they see almost all the way around. Horses breathe only through their nostrils, never through the mouth."),
+        BodySystem(id: "Hooves", name: "Hooves", colorHex: "#392f2d", info: "Each leg ends in a single toe protected by a hoof of keratin, the same material as your fingernails. Hooves grow continuously and wear down as the horse moves."),
+        BodySystem(id: "Brain", name: "Brain", colorHex: "#f3a491", info: "Coordinates movement, balance and responses to sensory information."),
+        BodySystem(id: "Spinal cord", name: "Spinal cord", colorHex: "#ffd698", info: "Carries signals between the brain and body."),
+        BodySystem(id: "Trachea", name: "Trachea", colorHex: "#63d8ed", info: "Conducts air down the neck and branches into the two main bronchi."),
+        BodySystem(id: "Lungs", name: "Lungs", colorHex: "#f08291", info: "Exchange oxygen and carbon dioxide during breathing."),
+        BodySystem(id: "Heart", name: "Heart", colorHex: "#da2c43", info: "Pumps blood through the lungs and around the body. The aorta arches back from the heart to carry blood along the spine."),
+        BodySystem(id: "Esophagus", name: "Esophagus", colorHex: "#f6b770", info: "Moves feed from the throat to the stomach."),
+        BodySystem(id: "Liver", name: "Liver", colorHex: "#a33d47", info: "Processes nutrients and produces bile. Horses have no gallbladder."),
+        BodySystem(id: "Stomach", name: "Stomach", colorHex: "#ea9386", info: "A relatively small chamber where acid and enzymes begin protein digestion."),
+        BodySystem(id: "Spleen", name: "Spleen", colorHex: "#975797", info: "Filters blood and stores red blood cells that can be released during exercise."),
+        BodySystem(id: "Kidneys", name: "Kidneys", colorHex: "#ae5262", info: "Filter blood, regulate fluid balance and produce urine."),
+        BodySystem(id: "Small intestine", name: "Small intestine", colorHex: "#fab681", info: "Absorbs nutrients before digesta passes into the cecum."),
+        BodySystem(id: "Cecum", name: "Cecum", colorHex: "#d48660", info: "A large blind pouch on the right side where microbes ferment dietary fibre."),
+        BodySystem(id: "Large colon", name: "Large colon", colorHex: "#c87972", info: "Microbes continue fermenting fibre here. The colon also absorbs water."),
+        BodySystem(id: "Small colon", name: "Small colon", colorHex: "#e39983", info: "Absorbs water and forms fecal balls before they pass into the rectum."),
+        BodySystem(id: "Urinary bladder", name: "Urinary bladder", colorHex: "#f1c269", info: "Stores urine until it leaves through the urethra."),
+    ]
+
+    static let horse = AnimalSpecies(
+        slug: "domestic-horse",
+        name: "Domestic horse",
+        latin: "Equus caballus",
+        type: "HORSE",
+        notes: FieldNotes(
+            classification: "MAMMAL / PERISSODACTYLA",
+            headline: "A grazer built to run.",
+            description: "People domesticated horses about 4,000 years ago on the grasslands of western Eurasia. Horses changed how people travelled, farmed and fought, and hundreds of breeds now range from small ponies to heavy draft horses.",
+            stats: [
+                .init(label: "WEIGHT", value: "350–1,000 kg"),
+                .init(label: "DIET", value: "Herbivore"),
+                .init(label: "LIFESPAN", value: "25–30 years"),
+            ],
+            fact: "Horses can doze standing up. A system of tendons and ligaments locks their legs in place, so they don't fall over when they relax.",
+            sections: [
+                .init(
+                    title: "Where they live",
+                    body: "Domestic horses live wherever people keep them. Feral herds roam free in places such as the American West, where they are called mustangs, and Australia, where they are called brumbies.",
+                    places: ["Worldwide", "American West", "Australia"]
+                ),
+                .init(title: "Digesting grass", body: "Horses graze for much of the day. Their stomach is small, and most of the work happens in the cecum and large colon, where microbes ferment tough plant fibre."),
+                .init(title: "Senses", body: "With eyes on the sides of the head, a horse can see almost all the way around itself, which helps it spot predators. Its ears turn independently toward sounds."),
+                .init(title: "History", body: "For thousands of years horses pulled carts and ploughs, carried riders and messengers, and went to war. Machines replaced most working horses in the 20th century, but many are still used for sport, riding and farm work."),
+            ],
+            sourceLabel: "Britannica: Horse",
+            sourceURL: URL(string: "https://www.britannica.com/animal/horse")!,
+            credit: "Species facts: Encyclopaedia Britannica. 3D horse is a simplified educational model."
+        )
+    )
 }

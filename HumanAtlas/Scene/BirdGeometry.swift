@@ -16,28 +16,59 @@ enum BirdGeometry {
 
         // MARK: Exterior
 
-        // Body, iridescent neck and head.
-        c.oval("Plumage", 0.08, 0.04, 0, 1.73, 1.02, 0.89, rz: -0.26, "#91aebe", tip: 0.26)
-        c.oval("Plumage", -1.14, 0.79, 0, 1.03, 0.61, 0.59, rz: -1.17, "#40878b", tip: -0.22)
-        c.oval("Plumage", -1.55, 1.65, 0, 0.61, 0.54, 0.52, rz: 0.16, "#7393ab", tip: 0.1)
+        // Body, neck and head are one smooth surface: ellipsoids blended on a
+        // signed-distance grid (as for the dog and cat), painted with the pigeon's
+        // slate head, shimmering green-and-purple neck and blue-grey body.
+        let field = DistanceField()
+        field.blob(-0.3, 0.16, 0, 1.38, 0.98, 0.82, -0.24, 0.22)    // chest and breast
+        field.blob(0.62, -0.08, 0, 1.18, 0.74, 0.64, -0.3, 0.24)    // belly and back
+        field.blob(1.42, -0.36, 0, 0.72, 0.34, 0.36, -0.32, 0.2)    // rump, narrowing into the tail
+        field.blob(-1.1, 0.86, 0, 0.84, 0.5, 0.48, -1.17, 0.26)     // neck
+        field.blob(-1.55, 1.65, 0, 0.6, 0.53, 0.51, 0.16, 0.2)      // head
+        field.blob(-1.88, 1.6, 0, 0.3, 0.27, 0.28, 0.25, 0.12)      // forehead, into the beak
+        for s in sides {
+            field.blob(0.18, -0.58, s * 0.3, 0.36, 0.3, 0.22, -0.3, 0.16) // thighs
+        }
+        let surface = field.surface()
+        c.add("Plumage", surface.vertices, surface.refs, surface.faces) { plumageColor(at: $0) }
 
-        // A fan of nine tail feathers.
+        // A fan of nine tail feathers, each grey with a dark band at the tip; the
+        // outermost pair have pale outer edges.
         for j in -4...4 {
-            let d = Double(j)
-            c.oval("Tail", 2.09, -0.53, d * 0.084, 1.01 - 0.014 * d * d, 0.11, 0.11, rz: -0.32, "#506480", ry: -d * 0.055)
+            let d = Double(j), outer = abs(j) == 4
+            c.feather("Tail", 2.09, -0.53, d * 0.084, 1.01 - 0.014 * d * d, 0.12, 0.05, rz: -0.32, ry: -d * 0.055,
+                      tip: 0.3, bend: 0.06) { u, _, w in
+                var col = simd_mix(rgb("#71859c"), rgb("#5a6e88"), V3(repeating: smooth(u, -0.6, 0.4)))
+                col = simd_mix(col, rgb("#202833"), V3(repeating: smooth(u, 0.52, 0.62)))
+                if outer && w * d > 0 { col = simd_mix(col, rgb("#dfe6ec"), V3(repeating: smooth(u, 0.1, -0.4))) }
+                return col
+            }
         }
 
-        // Folded wings: the main wing, eight primaries and six rows of coverts.
+        // Folded wings: the wing itself, painted with the two black wing bars, then
+        // eight primaries fading to dark tips and a row of secondaries.
         for s in sides {
-            c.oval("Wings", 0.46, 0.1, s * 0.68, 1.48, 0.636, 0.28, rz: -0.34, "#9ab5cc", tip: 0.36)
-            for i in 0..<8 {
-                let d = Double(i)
-                c.oval("Wings", 1.21 - d * 0.08, 0.02 - d * 0.085, s * (0.755 + 0.016 * d), 1.09 - d * 0.055, 0.119, 0.058,
-                       rz: -0.43 + d * 0.026, i % 3 == 0 ? "#384c67" : "#607c98", tip: 0.35)
+            c.feather("Wings", 0.46, 0.1, s * 0.68, 1.48, 0.636, 0.28, rz: -0.34, tip: 0.36, detail: 3) { u, v, _ in
+                var col = simd_mix(rgb("#b2c4d3"), rgb("#9bb0c2"), V3(repeating: smooth(u, -0.8, 0.5)))
+                for centre in [0.02, 0.3] {
+                    let bar = abs(u - centre - 0.22 * v)
+                    col = simd_mix(col, rgb("#262d38"), V3(repeating: smooth(-bar, -0.1, -0.06) * smooth(v, 0.8, 0.2)))
+                }
+                return simd_mix(col, rgb("#3c4b5e"), V3(repeating: smooth(u, 0.55, 0.9)))
             }
             for i in 0..<6 {
                 let d = Double(i)
-                c.oval("Wings", 0.43 - d * 0.11, 0.45 - d * 0.124, s * (0.85 + 0.019 * d), 0.68, 0.153, 0.073, rz: -0.47, "#a2bacc", tip: 0.35)
+                c.feather("Wings", 0.62 - d * 0.1, -0.12 - d * 0.04, s * (0.83 + 0.01 * d), 0.62, 0.15, 0.045,
+                          rz: -0.36, tip: 0.3, bend: 0.04) { u, _, _ in
+                    simd_mix(rgb("#9cb1c4"), rgb("#57677b"), V3(repeating: smooth(u, 0.2, 0.9)))
+                }
+            }
+            for i in 0..<8 {
+                let d = Double(i)
+                c.feather("Wings", 1.21 - d * 0.08, 0.02 - d * 0.085, s * (0.755 + 0.016 * d), 1.09 - d * 0.055, 0.125, 0.04,
+                          rz: -0.43 + d * 0.026, tip: 0.4, bend: 0.07) { u, _, _ in
+                    simd_mix(rgb("#7d93aa"), rgb("#1f2630"), V3(repeating: smooth(u, -0.2, 0.75)))
+                }
             }
         }
 
@@ -52,7 +83,7 @@ enum BirdGeometry {
         // Beak (upper and lower mandible) and the pale cere over the nostrils.
         c.oval("Beak", -2.19, 1.55, 0, 0.42, 0.128, 0.16, rz: 0.27, "#465568", tip: -0.73)
         c.oval("Beak", -2.13, 1.44, 0, 0.35, 0.065, 0.14, rz: 0.14, "#283744", tip: -0.75)
-        c.oval("Beak", -2.07, 1.68, 0, 0.16, 0.095, 0.17, rz: 0.26, "#e0dbcf")
+        c.oval("Beak", -2.06, 1.66, 0, 0.15, 0.085, 0.13, rz: 0.26, "#ece6da")
 
         // Legs, ankle joints and four toes each (three forward, one back).
         for s in sides {
@@ -135,6 +166,35 @@ enum BirdGeometry {
 
         return c.finish(scale: scale)
     }
+
+    // MARK: Plumage colours
+
+    private static func rgb(_ hex: String) -> V3 { WhaleGeometry.rgb(hex) }
+
+    /// 0 below `lo`, 1 above `hi`, smooth in between (either order).
+    static func smooth(_ x: Double, _ lo: Double, _ hi: Double) -> Double {
+        let t = max(0, min(1, (x - lo) / (hi - lo)))
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Slate head, iridescent neck (green on the sides, purple toward the throat and
+    /// nape), blue-grey body with a paler back and rump and a darker vent.
+    static func plumageColor(at p: V3) -> V3 {
+        let x = p.x, y = p.y, z = abs(p.z)
+        var col = simd_mix(rgb("#8ea3b7"), rgb("#a7b9c8"), V3(repeating: smooth(y, -0.6, 0.5)))
+        col = simd_mix(col, rgb("#b9c8d4"), V3(repeating: smooth(x, 0.9, 1.6)))      // pale rump
+        col = simd_mix(col, rgb("#6c8097"), V3(repeating: smooth(-y, 0.55, 0.85) * smooth(x, -0.1, 0.5))) // vent
+
+        // Neck band: around the neck axis, between the head and the breast.
+        let along = simd_dot(V3(x + 0.72, y - 0.26, 0), simd_normalize(V3(-0.78, 1.3, 0)))
+        let neck = smooth(along, 0.05, 0.4) * smooth(-along, -1.3, -1.0)
+        let shimmer = 0.5 + 0.5 * sin(z * 5.5 + along * 4 - 1.2)
+        let iridescent = simd_mix(rgb("#3f9184"), rgb("#7c5c95"), V3(repeating: shimmer))
+        col = simd_mix(col, iridescent, V3(repeating: neck))
+
+        let head = simd_length(V3((x + 1.55) / 0.6, (y - 1.65) / 0.53, z / 0.51))
+        return simd_mix(col, rgb("#667c95"), V3(repeating: smooth(head, 1.3, 0.98)))
+    }
 }
 
 private extension MeshCollector {
@@ -170,13 +230,43 @@ private extension MeshCollector {
         add(name, vs, Array(repeating: center, count: vs.count), fs) { _ in rgb }
     }
 
-    /// The web page's `line`: a tube of constant radius through the given points
-    /// (ten segments per point, twelve around).
-    func line(_ name: String, _ radius: Double, _ color: String, _ points: [Double]...) {
-        line(name, radius, color, points)
+    /// A flattened, pointed oval painted by `paint(u, v, w)` in its own unit
+    /// coordinates (u runs base → tip along x, v up, w out), with `bend` curving it
+    /// downward toward the tip like a real feather.
+    func feather(_ name: String, _ x: Double, _ y: Double, _ z: Double, _ a: Double, _ b: Double, _ d: Double,
+                 rz: Double = 0, ry: Double = 0, tip: Double = 0, bend: Double = 0, detail: Int = 1,
+                 paint: @escaping (Double, Double, Double) -> V3) {
+        let cols = 44 * detail, rows = 30 * detail
+        let cz = cos(rz), sz = sin(rz), cy = cos(ry), sy = sin(ry)
+        let center = V3(x, y, z)
+        func place(_ q: V3) -> V3 {
+            let rotZ = V3(q.x * cz - q.y * sz, q.x * sz + q.y * cz, q.z)
+            return center + V3(rotZ.x * cy + rotZ.z * sy, rotZ.y, -rotZ.x * sy + rotZ.z * cy)
+        }
+        var vs: [V3] = [], refs: [V3] = [], units: [V3] = [], fs: [Int] = []
+        for j in 0...rows {
+            let p = Double.pi * Double(j) / Double(rows)
+            for i in 0...cols {
+                let t = 2 * Double.pi * Double(i) / Double(cols)
+                let u = -cos(t) * sin(p), v = cos(p), w = sin(t) * sin(p)
+                let taper = 1 - tip * u
+                let droop = -bend * a * u * u * (u > 0 ? 1 : 0.3)
+                let local = V3(a * u, b * v * taper + droop, d * w * taper)
+                vs.append(place(local))
+                refs.append(place(V3(local.x * 0.3, droop + (local.y - droop) * 0.3, local.z * 0.3)))
+                units.append(V3(u, v, w))
+            }
+        }
+        for j in 0..<rows {
+            for i in 0..<cols {
+                let k = j * (cols + 1) + i, n = k + cols + 1
+                fs += [k, n, k + 1, n, n + 1, k + 1]
+            }
+        }
+        let colors = units.map { paint($0.x, $0.y, $0.z) }
+        var index: [SIMD3<Int64>: Int] = [:]
+        for (i, v) in vs.enumerated() { index[SIMD3<Int64>((v * 1e6).rounded(.toNearestOrAwayFromZero))] = i }
+        add(name, vs, refs, fs) { colors[index[SIMD3<Int64>(($0 * 1e6).rounded(.toNearestOrAwayFromZero))] ?? 0] }
     }
-
-    func line(_ name: String, _ radius: Double, _ color: String, _ points: [[Double]]) {
-        tube(name, points.map { V3($0[0], $0[1], $0[2]) }, radius: { _ in radius }, color: color, segments: points.count * 10, sides: 12)
-    }
+    // `line` is shared with the dog, cat and horse (DogCatGeometry.swift).
 }

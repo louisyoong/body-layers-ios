@@ -30,7 +30,7 @@ struct HumanAtlasView: View {
                     // Loading carries on in the background, so let people leave meanwhile.
                     .overlay(alignment: .topLeading) {
                         if let onClose {
-                            AllAtlasesButton(action: onClose)
+                            AtlasBackButton(action: onClose)
                                 .foregroundStyle(theme.primaryText)
                                 .padding(.horizontal, 16)
                                 .padding(.top, 8)
@@ -51,7 +51,7 @@ struct HumanAtlasView: View {
     private var topBar: some View {
         HStack(spacing: 14) {
             if let onClose {
-                AllAtlasesButton(action: onClose)
+                AtlasBackButton(action: onClose)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("HUMAN ATLAS")

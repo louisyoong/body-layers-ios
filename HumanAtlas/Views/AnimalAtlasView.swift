@@ -48,7 +48,7 @@ struct AnimalAtlasView: View {
     private var topBar: some View {
         HStack(spacing: 14) {
             if let onClose {
-                AllAtlasesButton(action: onClose)
+                AtlasBackButton(action: onClose)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(viewModel.kind.title)

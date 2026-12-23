@@ -226,9 +226,11 @@ enum WhaleGeometry {
             c.tube("Lungs", [V3(-1.19, 0.54, side * 0.47), V3(-0.99, 0.40, side * 0.60), V3(-0.82, 0.19, side * 0.56)], radius: { _ in 0.008 }, color: "#aa727e", segments: 32, sides: 8)
         }
 
-        // Two cerebral hemispheres, convoluted gyri and a cerebellum.
+        // Two cerebral hemispheres, convoluted gyri and a cerebellum, set just behind
+        // and above the eyes where the skull is deep enough to hold them.
+        let bx = -2.27, by = 0.25
         for side in [-1.0, 1.0] {
-            c.sculpt("Brain", V3(-2.85, 0.30, side * 0.13), V3(0.30, 0.25, 0.145), "#bc8f91") { v, p, t in
+            c.sculpt("Brain", V3(bx, by, side * 0.13), V3(0.30, 0.25, 0.145), "#bc8f91") { v, p, t in
                 v * (1 + 0.025 * sin(t * 12 + p * 7))
             }
             for row in 0..<10 {
@@ -238,16 +240,16 @@ enum WhaleGeometry {
                 for k in 0...26 {
                     let a = 0.12 + Double(k) / 26 * 2.8
                     let t = th + 0.075 * sin(a * 9 + r) + 0.025 * sin(a * 17 - r)
-                    pts.append(V3(-2.85 + 0.302 * cos(a), 0.30 + 0.255 * sin(a) * cos(t), side * (0.13 + 0.15 * sin(a) * sin(t))))
+                    pts.append(V3(bx + 0.302 * cos(a), by + 0.255 * sin(a) * cos(t), side * (0.13 + 0.15 * sin(a) * sin(t))))
                 }
                 c.tube("Brain", pts, radius: { _ in 0.019 }, color: "#ddb1ad", segments: 88, sides: 12)
             }
         }
-        c.sculpt("Brain", V3(-2.57, 0.18, 0), V3(0.12, 0.13, 0.16), "#c89d99") { v, p, _ in
+        c.sculpt("Brain", V3(bx + 0.28, by - 0.12, 0), V3(0.12, 0.13, 0.16), "#c89d99") { v, p, _ in
             let f = 1 + 0.035 * cos(p * 22)
             return V3(v.x * f, v.y, v.z * f)
         }
-        c.tube("Brain", [V3(-2.58, 0.16, 0), V3(-2.47, 0.1, 0), V3(-2.35, 0.08, 0)], radius: { _ in 0.049 }, color: "#c5a097", segments: 24, sides: 12)
+        c.tube("Brain", [V3(bx + 0.27, by - 0.14, 0), V3(bx + 0.38, by - 0.2, 0), V3(bx + 0.5, by - 0.22, 0)], radius: { _ in 0.049 }, color: "#c5a097", segments: 24, sides: 12)
 
         // Flattened asymmetric hepatic lobes with a rounded free edge.
         c.sculpt("Liver", V3(-0.63, -0.24, -0.13), V3(0.44, 0.22, 0.31), "#803f3c") { v, _, _ in

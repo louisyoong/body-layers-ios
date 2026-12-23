@@ -3,19 +3,22 @@ import UIKit
 
 /// An atlas that opens from the honeycomb.
 enum AtlasDestination: Hashable {
-    case human, whales, birds
+    case human, whales, birds, dogs, cats, horses
 }
 
-/// Top-bar button in every atlas that returns to the honeycomb.
-struct AllAtlasesButton: View {
+/// Top-bar back button in every atlas that returns to the Discover honeycomb. The tab
+/// bar is hidden inside an atlas, so this is the way out.
+struct AtlasBackButton: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "circle.hexagongrid.fill")
-                .font(.title3)
+            Image(systemName: "chevron.backward")
+                .font(.title3.weight(.semibold))
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel("All atlases")
+        .accessibilityLabel("Back to Discover")
     }
 }
 
@@ -38,7 +41,7 @@ struct HoneycombCell: Identifiable {
     var id: String { title }
 }
 
-/// The "All" tab: every atlas as a bubble in an Apple Watch–style honeycomb. It pans
+/// The "Discover" tab: every atlas as a bubble in an Apple Watch–style honeycomb. It pans
 /// freely in both directions, and bubbles shrink and drift inward as they near the
 /// screen edges (the fish-eye effect), so the ones in the middle read largest.
 struct AtlasHomeView: View {
@@ -46,9 +49,14 @@ struct AtlasHomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let diameter: CGFloat = 86
+    /// Bubble size: about a third of the screen's narrow side, so the honeycomb fills
+    /// the page on every device.
+    private func diameter(for size: CGSize) -> CGFloat {
+        min(max(min(size.width, size.height) * 0.3, 110), 180)
+    }
+
     /// Center-to-center distance between neighbouring bubbles.
-    private let pitch: CGFloat = 96
+    private func pitch(for diameter: CGFloat) -> CGFloat { diameter * 1.1 }
 
     private var theme: AppTheme { AppTheme(colorScheme: colorScheme) }
 
@@ -58,17 +66,21 @@ struct AtlasHomeView: View {
             HoneycombCell(title: "Human", icon: .image("AppLogo"), destination: .human, colors: ["#3fd8e8", "#1667ad"]),
             HoneycombCell(title: "Whales", icon: .image("AtlasWhales"), destination: .whales, colors: ["#3a9cc0", "#11365f"]),
             HoneycombCell(title: "Birds", icon: .image("AtlasBirds"), destination: .birds, colors: ["#ffb65e", "#d9506f"]),
+            HoneycombCell(title: "Dogs", icon: .image("AtlasDogs"), destination: .dogs, colors: ["#f0a04b", "#8a4a22"]),
+            HoneycombCell(title: "Cats", icon: .image("AtlasCats"), destination: .cats, colors: ["#b9aa98", "#4b4242"]),
+            HoneycombCell(title: "Horses", icon: .image("AtlasHorses"), destination: .horses, colors: ["#d9783a", "#5a2a1c"]),
         ]
         let soon: [HoneycombCell] = [
-            ("Fish", "fish.fill"), ("Dogs", "dog.fill"), ("Cats", "cat.fill"), ("Horses", "figure.equestrian.sports"),
+            ("Fish", "fish.fill"),
             ("Rabbits", "hare.fill"), ("Turtles", "tortoise.fill"), ("Lizards", "lizard.fill"), ("Insects", "ant.fill"),
             ("Beetles", "ladybug.fill"), ("Microbes", "microbe.fill"), ("Plants", "leaf.fill"), ("Trees", "tree.fill"),
             ("Coral reef", "water.waves"), ("Fossils", "fossil.shell.fill"), ("Crops", "carrot.fill"), ("Bears", "teddybear.fill"),
         ].map { HoneycombCell(title: $0.0, icon: .symbol($0.1)) }
 
-        // Human in the middle, Whales and Birds just above it, placeholders around them.
+        // Human in the middle with the other live atlases around it: Whales and Birds
+        // above, Dogs and Cats below, Horses on the left, placeholders beyond.
         // Ring 1 runs lower-left, lower-right, right, upper-right, upper-left, left.
-        let ordered = [live[0], soon[0], soon[1], soon[2], live[2], live[1], soon[3]] + soon[4...]
+        let ordered = [live[0], live[3], live[4], soon[0], live[2], live[1], live[5]] + soon[1...]
         let coordinates = [(0, 0)] + hexRing(1) + hexRing(2)
         return zip(ordered, coordinates).map { cell, qr in
             var cell = cell
@@ -91,7 +103,7 @@ struct AtlasHomeView: View {
         return ring
     }
 
-    private func position(of cell: HoneycombCell) -> CGPoint {
+    private func position(of cell: HoneycombCell, pitch: CGFloat) -> CGPoint {
         CGPoint(
             x: pitch * (CGFloat(cell.q) + CGFloat(cell.r) / 2),
             y: pitch * sqrt(3) / 2 * CGFloat(cell.r)
@@ -100,7 +112,9 @@ struct AtlasHomeView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let points = Self.cells.map(position(of:))
+            let diameter = diameter(for: geo.size)
+            let pitch = pitch(for: diameter)
+            let points = Self.cells.map { position(of: $0, pitch: pitch) }
             let spanX = 2 * (points.map { abs($0.x) }.max() ?? 0)
             let spanY = 2 * (points.map { abs($0.y) }.max() ?? 0)
             // Pad by the viewport so every bubble, even the outermost, can be scrolled
@@ -110,7 +124,7 @@ struct AtlasHomeView: View {
             ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 ZStack {
                     ForEach(Self.cells) { cell in
-                        let point = position(of: cell)
+                        let point = position(of: cell, pitch: pitch)
                         HoneycombBubble(cell: cell, diameter: diameter, isDark: theme.isDark) {
                             if let destination = cell.destination { onOpen(destination) }
                         }
@@ -189,7 +203,7 @@ private struct HoneycombBubble: View {
                 .frame(width: diameter, height: diameter)
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
             Text(cell.title)
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: diameter * 0.125, weight: .bold))
                 .foregroundStyle(.white)
                 .padding(.bottom, diameter * 0.12)
         }
@@ -205,12 +219,12 @@ private struct HoneycombBubble: View {
                     icon
                         .frame(width: diameter * 0.4, height: diameter * 0.34)
                     Text(cell.title)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: diameter * 0.125, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if !isLive {
                         Text("SOON")
-                            .font(.system(size: 7, weight: .heavy))
+                            .font(.system(size: diameter * 0.08, weight: .heavy))
                             .opacity(0.75)
                     }
                 }
@@ -267,7 +281,7 @@ private func fisheyeEffect(proxy: GeometryProxy, diameter: CGFloat, enabled: Boo
     // 0 at the center of the screen, 1 at the visible edge (elliptical, so tall phones
     // keep full-size bubbles further up and down).
     let distance = sqrt(pow(dx / rx, 2) + pow(dy / ry, 2))
-    let t = min(max((distance - 0.42) / (1.1 - 0.42), 0), 1)
+    let t = min(max((distance - 0.5) / (1.15 - 0.5), 0), 1)
     let eased = t * t * (3 - 2 * t)
     let scale = 1 - 0.8 * eased
     let length = max(sqrt(dx * dx + dy * dy), 0.001)
