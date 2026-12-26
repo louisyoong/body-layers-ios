@@ -54,8 +54,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.louisyoong.humanatlas
-        MARKETING_VERSION: "2.3.0"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "2.4.0"
+        CURRENT_PROJECT_VERSION: "10"
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_STRICT_CONCURRENCY: complete
         ENABLE_PREVIEWS: YES

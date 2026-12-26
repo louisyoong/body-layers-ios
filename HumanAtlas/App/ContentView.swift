@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = .all
     @State private var openAtlas: AtlasDestination? = ContentView.launchAtlas
     @State private var showSplash = true
+    /// Set only on iPhone Duo: the side its tab bar column is on.
+    @State private var sideBarEdge: HorizontalEdge?
 
     var body: some View {
         ZStack {
@@ -26,15 +28,22 @@ struct ContentView: View {
                 allAtlases
                     // Inside an atlas the model gets the whole screen; the back button
                     // in its top bar returns to the honeycomb and brings the bar back.
-                    .toolbar(openAtlas == nil ? .visible : .hidden, for: .tabBar)
+                    .toolbar(openAtlas == nil && sideBarEdge == nil ? .visible : .hidden, for: .tabBar)
                     .tabItem { Label("Discover", systemImage: "circle.hexagongrid.fill") }
                     .tag(AppTab.all)
 
                 ProfileView()
+                    .toolbar(sideBarEdge == nil ? .visible : .hidden, for: .tabBar)
                     .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                     .tag(AppTab.profile)
             }
             .tint(.cyan)
+
+            // iPhone Duo's menu, in the side column.
+            if let sideBarEdge, openAtlas == nil || selectedTab != .all {
+                SideBarMenu(edge: sideBarEdge, selection: $selectedTab)
+                    .transition(.opacity)
+            }
 
             if showSplash {
                 SplashView()
@@ -42,6 +51,7 @@ struct ContentView: View {
                     .zIndex(1)
             }
         }
+        .onSideBarEdgeChange { sideBarEdge = $0 }
         .task {
             try? await Task.sleep(for: .seconds(1.4))
             withAnimation(.easeInOut(duration: 0.4)) { showSplash = false }
@@ -73,27 +83,40 @@ struct ContentView: View {
 
             if let openAtlas {
                 atlas(openAtlas)
+                    // On iPhone Duo the way back sits in the side column, where the tab
+                    // bar was, instead of in the atlas's top bar.
+                    .overlay {
+                        if let sideBarEdge {
+                            SideBarBackButton(edge: sideBarEdge) { closeAtlas() }
+                        }
+                    }
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
                     .zIndex(1)
             }
         }
     }
 
+    /// The atlases' own top-bar back button, left out when the side column has one.
+    private var topBarClose: (() -> Void)? {
+        guard sideBarEdge == nil else { return nil }
+        return { closeAtlas() }
+    }
+
     @ViewBuilder
     private func atlas(_ destination: AtlasDestination) -> some View {
         switch destination {
         case .human:
-            HumanAtlasView(viewModel: humanViewModel, onClose: closeAtlas)
+            HumanAtlasView(viewModel: humanViewModel, onClose: topBarClose)
         case .whales:
-            AnimalAtlasView(viewModel: whaleViewModel, onClose: closeAtlas)
+            AnimalAtlasView(viewModel: whaleViewModel, onClose: topBarClose)
         case .birds:
-            AnimalAtlasView(viewModel: birdViewModel, onClose: closeAtlas)
+            AnimalAtlasView(viewModel: birdViewModel, onClose: topBarClose)
         case .dogs:
-            AnimalAtlasView(viewModel: dogViewModel, onClose: closeAtlas)
+            AnimalAtlasView(viewModel: dogViewModel, onClose: topBarClose)
         case .cats:
-            AnimalAtlasView(viewModel: catViewModel, onClose: closeAtlas)
+            AnimalAtlasView(viewModel: catViewModel, onClose: topBarClose)
         case .horses:
-            AnimalAtlasView(viewModel: horseViewModel, onClose: closeAtlas)
+            AnimalAtlasView(viewModel: horseViewModel, onClose: topBarClose)
         }
     }
 
